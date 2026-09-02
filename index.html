@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мой бюджет</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <div id="configWarning" style="display:none" class="config-warning">
+    Не заполнены данные Supabase. Открой этот файл в редакторе и в самом начале
+    &lt;script&gt; впиши свои <code>SUPABASE_URL</code> и <code>SUPABASE_ANON_KEY</code>.
+  </div>
+
+  <div id="authScreen" style="display:none">
+    <div class="topbar"><div class="brand"><span class="brand-dot"></span><span class="brand-name">Мой бюджет</span></div></div>
+    <div class="card auth-box">
+      <h2 id="authTitle">Вход</h2>
+      <input type="email" id="authEmail" placeholder="Email" autocomplete="email">
+      <input type="password" id="authPassword" placeholder="Пароль" autocomplete="current-password">
+      <button id="authSubmit">Войти</button>
+      <div class="switch">Нет аккаунта? <a id="authSwitch">Зарегистрироваться</a></div>
+      <div class="auth-msg" id="authMsg"></div>
+    </div>
+  </div>
+
+  <div id="appScreen" style="display:none">
+    <div class="topbar">
+      <div class="brand"><span class="brand-dot"></span><span class="brand-name">Мой бюджет</span></div>
+      <div class="topbar-right">
+        <span class="msk-clock" id="mskClock">—</span>
+        <button class="signout-btn" id="signOutBtn">выйти</button>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button id="prevMonth">‹</button>
+      <div class="month-label" id="monthLabel">—</div>
+      <button id="nextMonth">›</button>
+    </div>
+
+    <div class="balance-wrap">
+      <div class="balance-badge">
+        <div class="balance-pupil">
+          <div class="balance-amt pos" id="stampAmt">0</div>
+          <div class="balance-lbl">баланс</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mini-balance-row">
+      <div class="balance-badge balance-badge-mini badge-cash">
+        <div class="balance-pupil">
+          <div class="balance-amt pos" id="cashBalanceAmt">0</div>
+          <div class="balance-lbl">наличные</div>
+        </div>
+      </div>
+      <div class="balance-badge balance-badge-mini badge-card">
+        <div class="balance-pupil">
+          <div class="balance-amt pos" id="cardBalanceAmt">0</div>
+          <div class="balance-lbl">карта</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transfer-card">
+      <button class="transfer-dir" id="transferDir" type="button">💵 Наличные → 💳 Карта</button>
+      <div class="transfer-row">
+        <input type="number" id="transferAmount" step="0.01" min="0" placeholder="сумма перевода">
+        <button class="transfer-btn" id="transferBtn">Перевести</button>
+      </div>
+      <div class="transfer-hint" id="transferHint">Общий баланс не меняется — деньги просто переходят из одного «кошелька» в другой</div>
+    </div>
+
+    <div class="card">
+      <div id="loading" class="status">Загружаем данные…</div>
+      <div id="content" style="display:none">
+        <div class="tabs">
+          <div class="tab active" data-type="income">Доходы</div>
+          <div class="tab" data-type="expense">Расходы</div>
+          <div class="tab" data-type="budget">Бюджет</div>
+          <div class="tab" data-type="dashboard">Дашборд</div>
+          <div class="tab" data-type="trends">Статистика по расходам</div>
+          <div class="tab" data-type="markets">Акции</div>
+          <div class="tab" data-type="creditcards">Кредитки</div>
+        </div>
+
+        <div class="day-filter-bar" id="dayFilterBar">
+          <label class="day-filter-label" for="dayFilterInput">📅 день:</label>
+          <div class="date-field-wrap">
+            <input type="date" id="dayFilterInput">
+            <span class="date-placeholder" id="dayFilterPlaceholder">дд.мм.гггг</span>
+          </div>
+          <button id="dayFilterClear" style="display:none">× весь месяц</button>
+          <button id="sortToggle" title="изменить порядок сортировки">▼ сначала новые</button>
+          <span class="day-filter-total" id="dayFilterTotal"></span>
+        </div>
+
+        <div class="panel active" id="panel-income">
+          <form class="add-form" id="form-income">
+            <select name="category" id="cat-income"></select>
+            <select name="payment_method">
+              <option value="card">💳 Карта</option>
+              <option value="cash">💵 Наличные</option>
+            </select>
+            <input name="amount" type="number" step="0.01" min="0" placeholder="сумма" required>
+            <input name="person" type="text" placeholder="кто (необязательно)">
+            <input name="note" type="text" placeholder="заметка">
+            <button type="submit" class="income-btn">+ доход</button>
+          </form>
+          <button class="toggle-newcat" data-type="income">⚙ управлять категориями</button>
+          <div class="newcat" id="newcat-income" style="display:none">
+            <div class="cat-manage-list" id="catlist-income"></div>
+            <div class="newcat-add">
+              <input type="text" placeholder="название категории">
+              <button data-type="income">добавить</button>
+            </div>
+          </div>
+          <div class="entries-list-title">Записи за месяц</div>
+          <div id="list-income"></div>
+        </div>
+
+        <div class="panel" id="panel-expense">
+          <form class="add-form" id="form-expense">
+            <select name="category" id="cat-expense"></select>
+            <select name="payment_method">
+              <option value="card">💳 Карта</option>
+              <option value="cash">💵 Наличные</option>
+            </select>
+            <input name="amount" type="number" step="0.01" min="0" placeholder="сумма" required>
+            <input name="person" type="text" placeholder="кто (необязательно)">
+            <input name="note" type="text" placeholder="заметка">
+            <button type="submit" class="expense-btn">+ расход</button>
+          </form>
+          <button class="toggle-newcat" data-type="expense">⚙ управлять категориями</button>
+          <div class="newcat" id="newcat-expense" style="display:none">
+            <div class="cat-manage-list" id="catlist-expense"></div>
+            <div class="newcat-add">
+              <input type="text" placeholder="название категории">
+              <button data-type="expense">добавить</button>
+            </div>
+          </div>
+          <div class="entries-list-title">Записи за месяц</div>
+          <div id="list-expense"></div>
+        </div>
+
+        <div class="panel" id="panel-budget">
+          <div class="budget-month-lbl" id="budgetMonthLbl">Бюджет на —</div>
+          <div class="budget-summary" id="budgetSummary"></div>
+
+          <div class="budget-import-row">
+            <select class="budget-import-month" id="budgetImportMonth" title="Месяц, в который загрузить план"></select>
+            <button class="budget-import-btn" id="budgetImportBtn" type="button">📥 импорт из Excel</button>
+            <button class="budget-template-btn" id="budgetTemplateBtn" type="button">скачать шаблон .xlsx</button>
+            <input type="file" id="budgetImportFile" accept=".xlsx,.xls,.csv" style="display:none">
+          </div>
+          <div class="budget-import-status" id="budgetImportStatus"></div>
+
+          <div class="donut-toggle">
+            <button class="budget-sort-btn active" data-sort="name">По имени</button>
+            <button class="budget-sort-btn" data-sort="amount">По сумме</button>
+          </div>
+
+          <div id="budgetList"></div>
+
+          <div class="newcat" style="display:flex; margin-top:16px;">
+            <div class="newcat-add">
+              <input type="text" id="newBudgetCatInput" placeholder="название новой категории">
+              <button id="addBudgetCatBtn">добавить категорию</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-dashboard">
+          <div class="donut-toggle">
+            <button class="donut-toggle-btn active" data-dtype="expense">Расходы</button>
+            <button class="donut-toggle-btn" data-dtype="income">Доходы</button>
+          </div>
+
+          <div class="section-title">По категориям</div>
+          <div class="donut-wrap">
+            <div class="donut" id="donut"></div>
+            <div class="donut-center">
+              <div class="donut-total" id="donutTotal">0</div>
+              <div class="donut-sub" id="donutSub">за месяц</div>
+            </div>
+          </div>
+          <div class="donut-legend" id="donutLegend"></div>
+
+          <div class="section-title">Наличные vs карта</div>
+          <div class="split-row" id="paymentSplit"></div>
+
+          <div class="section-title" id="peopleTitle" style="display:none">По людям</div>
+          <div id="peopleBreakdown"></div>
+        </div>
+
+        <div class="panel" id="panel-trends">
+          <div class="trend-note">Только реальные траты — переводы между наличными и картой сюда не входят</div>
+          <button class="stats-export-btn" id="exportReportBtn" type="button" title="Скачать отчёт за месяц (PDF)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+            Скачать отчёт за месяц
+          </button>
+          <div class="donut-toggle">
+            <button class="trend-gran-btn" data-gran="day">По дням</button>
+            <button class="trend-gran-btn" data-gran="week">По неделям</button>
+            <button class="trend-gran-btn active" data-gran="month">По месяцам</button>
+          </div>
+          <div class="trend-summary" id="trendSummary"></div>
+          <div class="trend-chart-scroll">
+            <div class="trend-chart" id="trendChart"></div>
+          </div>
+          <div class="trend-status" id="trendStatus">загрузка…</div>
+
+          <div class="trend-day-detail" id="trendDayDetail" style="display:none">
+            <div class="trend-day-detail-head">
+              <div class="trend-day-detail-title" id="trendDayDetailTitle">Траты за —</div>
+              <div class="trend-day-detail-total" id="trendDayDetailTotal">0</div>
+              <button class="trend-day-detail-close" id="trendDayDetailClose" type="button" title="закрыть">×</button>
+            </div>
+            <div id="trendDayDetailList"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-markets">
+          <div class="section-title">Курс валюты</div>
+          <div class="markets-card">
+            <div class="markets-row" id="fxRow">
+              <span class="markets-name">USD/RUB</span>
+              <span class="markets-price" id="fxPrice">—</span>
+              <span class="markets-change" id="fxChange"></span>
+            </div>
+            <div class="markets-row" id="fxRowKzt">
+              <span class="markets-name">KZT/RUB</span>
+              <span class="markets-price" id="fxPriceKzt">—</span>
+              <span class="markets-change" id="fxChangeKzt"></span>
+            </div>
+          </div>
+
+          <div class="section-title">Мой список</div>
+          <div class="markets-card">
+            <div id="tickerRows"></div>
+            <div class="markets-add-one">
+              <input type="text" id="addTickerInput" placeholder="добавить тикер, напр. ROSN">
+              <button class="markets-save-tickers" id="addTickerBtn">+ добавить</button>
+            </div>
+            <div class="markets-footer">
+              <button class="markets-refresh" id="marketsRefresh">↻ обновить цены</button>
+              <span class="markets-status" id="marketsStatus"></span>
+            </div>
+          </div>
+
+          <div class="section-title">Топ ликвидных акций Мосбиржи</div>
+          <div class="markets-card">
+            <div class="top-controls">
+              <input type="text" id="topSearch" placeholder="поиск по тикеру или названию">
+              <button class="markets-refresh" id="topRefresh">↻ обновить список</button>
+            </div>
+            <div id="topStatus" class="markets-status" style="margin:6px 0 10px;">список не загружен</div>
+            <div id="topList"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-creditcards">
+          <div class="cc-summary">
+            <div class="cc-summary-lbl">Долг по кредиткам (отдельно от основного баланса)</div>
+            <div class="cc-summary-amt" id="ccTotalDebt">0</div>
+          </div>
+
+          <div class="cc-owner-filter" id="ccOwnerFilter" style="display:none"></div>
+
+          <div class="section-title">Мои кредитные карты</div>
+          <div id="ccList"></div>
+
+          <form class="add-form cc-add-form" id="form-creditcard">
+            <input name="name" type="text" placeholder="название карты (напр. Тинькофф Platinum)" required>
+            <input name="owner_name" type="text" placeholder="владелец карты (напр. Дима)">
+            <input name="balance" type="number" step="0.01" placeholder="текущий долг">
+            <input name="limit" type="number" step="0.01" placeholder="лимит карты" required>
+            <input name="statement_day" type="number" min="1" max="31" placeholder="расчётная дата (1-31)" required>
+            <input name="payment_day" type="number" min="1" max="31" placeholder="день платежа (необязательно)">
+            <input name="grace_days" type="number" min="1" placeholder="льготный период, дн." value="55">
+            <button type="submit" class="cc-add-btn">+ добавить карту</button>
+          </form>
+
+          <div class="section-title">Аналитика по кредиткам</div>
+          <div class="markets-card" id="ccAnalytics"></div>
+        </div>
+
+        <div class="save-bar">
+          <button class="save-btn" id="saveBtn">💾 Сохранить</button>
+          <span class="save-status" id="saveStatus">синхронизировано с базой данных</span>
+        </div>
+
+        <div class="footer-row">
+          <label>Валюта: <input type="text" id="currencyInput" maxlength="4"></label>
+          <button class="reset-btn" id="resetMonth">очистить месяц</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+  <div id="reportPrint"></div>
+
+</body>
+</html>
