@@ -1,0 +1,7 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-fikmONudCNrVjshcPwD3Fiv2RX9cMf88u+2r+AchvI0=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-sFAM6Yv033lCS971RdMy2WzX0mgpSJ93QgphCPhHUjE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://coin-images.coingecko.com https://assets.coingecko.com; connect-src https://kfowxkoxawyvvnodcdkv.supabase.co wss://kfowxkoxawyvvnodcdkv.supabase.co https://www.cbr-xml-daily.ru https://api.coingecko.com https://iss.moex.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cache-Control: no-cache
