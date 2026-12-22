@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fikmONudCNrVjshcPwD3Fiv2RX9cMf88u+2r+AchvI0=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-sFAM6Yv033lCS971RdMy2WzX0mgpSJ93QgphCPhHUjE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://coin-images.coingecko.com https://assets.coingecko.com; connect-src https://kfowxkoxawyvvnodcdkv.supabase.co wss://kfowxkoxawyvvnodcdkv.supabase.co https://www.cbr-xml-daily.ru https://api.coingecko.com https://iss.moex.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fikmONudCNrVjshcPwD3Fiv2RX9cMf88u+2r+AchvI0=' 'sha256-zAFRMKqFIefwiPiImOupSczcv7ON8L0Sm0S3Jzw6b0E=' 'sha256-dAf8vdbzNHejxYwSbc7Ok1eMhgaIE7/WHyUGhHplKpw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://coin-images.coingecko.com https://assets.coingecko.com; connect-src https://kfowxkoxawyvvnodcdkv.supabase.co wss://kfowxkoxawyvvnodcdkv.supabase.co https://www.cbr-xml-daily.ru https://api.coingecko.com https://iss.moex.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Мой бюджет</title>
@@ -996,28 +996,6 @@
   .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
 }
 @media print{#nav17{display:none!important}}
-.grocery input[type="search"],.grocery input[name="product"]{width:100%;font-size:16px}
-.grocery>label{display:block;margin:14px 0}
-.grocery .grocery-mode{display:flex;align-items:center;gap:8px;min-height:44px}
-.grocery-mode input[type="checkbox"]{width:20px;height:20px;accent-color:#5ce4b5}
-.grocery-sample{color:#ffd184;font-size:13px;margin:12px 0}
-.grocery-store{margin:12px 0;padding:12px;border:1px solid #ffffff20;border-radius:14px}
-.grocery-store header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.grocery-store header h4{margin:0;color:#e5f1f8}
-.grocery-store header a{color:#a7dcff;padding:8px 0}
-.grocery-offer{padding:10px;margin-top:8px;border-radius:10px;background:#1a2936}
-.v .grocery-offer strong{font-size:16px;letter-spacing:0;color:#e5f1f8}
-.grocery-best{outline:1px solid #5ce4b5}
-.grocery-best small{color:#8af0cb}
-.grocery-offer dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
-.grocery-offer dt{font-size:12px;color:#b9c9d6}
-.grocery-offer dd{margin:2px 0 0;font-weight:650}
-.grocery details{margin-top:16px}
-.grocery summary{cursor:pointer;padding:8px 0}
-.grocery form button{width:100%;margin-top:6px}
-.grocery ul{list-style:none;padding:0}
-.grocery li{display:flex;justify-content:space-between;gap:6px;margin:6px 0}
-.grocery li button{overflow-wrap:anywhere;min-width:0}
 
 #modal17 .operation-choices{border:0;background:transparent;padding:4px;margin:0}
 #modal17 .operation-choices h3{margin:4px 0 14px;font-size:20px}
@@ -1166,7 +1144,7 @@
     </div>
   </div>
 
-<div id="appScreen" class="pending" style="display:none" data-version="17.4.0">
+<div id="appScreen" class="pending" style="display:none" data-version="17.4.1">
     <div class="topbar">
       <div class="brand"><span class="brand-dot"></span><span class="brand-name">Мой бюджет</span></div>
       <div class="topbar-right">
@@ -3888,116 +3866,6 @@ marketsTimer=setInterval(()=>{
     clockTimer = setInterval(updateClock, 1000);
   }
 
-const groceryStores = [
-  ['magnit', 'Магнит', 'https://majkop.proshoper.ru/actions/magnit-magazin/'],
-  ['five', 'Пятёрочка', 'https://majkop.proshoper.ru/actions/pyaterochka/'],
-  ['lenta', 'Лента', 'https://majkop.proshoper.ru/actions/lenta/']
-]
-const groceryCatalog = {offers: [], demo: false}
-
-function openGroceries(root, userId) {
-  const key = 'budget.groceries.' + userId
-  const rubles = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2})
-  const price = value => Number.isFinite(value) ? rubles.format(value) + ' ₽' : '—'
-  const normalize = text => text.toLowerCase().replaceAll('ё', 'е').trim()
-  let list = []
-  try {
-    const saved = JSON.parse(localStorage.getItem(key))
-    if (Array.isArray(saved)) list = saved.filter(item => typeof item === 'string').slice(0, 60)
-  } catch {}
-
-  root.innerHTML = `<section class="tile grocery">
-    <h3>Скидки на продукты</h3>
-    <small>Майкоп · Магнит, Пятёрочка, Лента</small>
-    ${groceryCatalog.demo ? '<p class="grocery-sample">Превью · цены для примера</p>' : ''}
-    <label>Найти продукт<input type="search" data-grocery-search maxlength="80" placeholder="Например, молоко" value="${groceryCatalog.demo ? 'Молоко' : ''}"></label>
-    <label class="grocery-mode"><input type="checkbox" data-grocery-card checked> Учитывать цены по картам</label>
-    <div data-grocery-results aria-live="polite"></div>
-    <details open>
-      <summary>Список покупок</summary>
-      <form data-grocery-form>
-        <label>Добавить продукт<input name="product" required maxlength="80" placeholder="Например, яйца"></label>
-        <button type="submit">Добавить</button>
-      </form>
-      <ul data-grocery-list></ul>
-    </details>
-  </section>`
-
-  const search = root.querySelector('[data-grocery-search]')
-  const card = root.querySelector('[data-grocery-card]')
-  const results = root.querySelector('[data-grocery-results]')
-  const listRoot = root.querySelector('[data-grocery-list]')
-  const renderResults = () => {
-    const words = normalize(search.value).split(/\s+/).filter(Boolean)
-    const date = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Moscow'}).format(new Date())
-    const active = groceryCatalog.offers.filter(offer => groceryCatalog.demo || (offer.start <= date && date <= offer.end))
-    const effective = offer => card.checked && Number.isFinite(offer.card) ? Math.min(offer.card, offer.regular ?? Infinity) : offer.regular
-    const perUnit = offer => Number.isFinite(effective(offer)) && offer.quantity > 0 ? effective(offer) / offer.quantity : Infinity
-    const matches = active.filter(offer => words.every(word => normalize(offer.title).includes(word)))
-    const minimum = new Map()
-    for (const offer of matches) minimum.set(offer.unit, Math.min(minimum.get(offer.unit) ?? Infinity, perUnit(offer)))
-    const comparable = words.length && minimum.size === 1 && new Set(matches.map(offer => offer.store)).size > 1
-      && matches.every(offer => offer.quantity > 0)
-    results.innerHTML = groceryStores.map(([id, name, url]) => {
-      const offers = matches.filter(offer => offer.store === id)
-      offers.sort((a, b) => a.unit.localeCompare(b.unit) || perUnit(a) - perUnit(b))
-      const rows = offers.map(offer => {
-        const unitPrice = perUnit(offer)
-        const best = comparable && Number.isFinite(unitPrice) && unitPrice === minimum.get(offer.unit)
-        return `<article class="grocery-offer${best ? ' grocery-best' : ''}">
-          <strong>${escapeHtml(offer.title)}</strong>
-          <dl><div><dt>Без карты</dt><dd>${price(offer.regular)}</dd></div>
-          <div><dt>С картой</dt><dd>${price(offer.card)}</dd></div></dl>
-          ${Number.isFinite(unitPrice) ? '<small>' + (best ? 'Лучшая цена среди результатов · ' : '') + price(unitPrice) + '/' + escapeHtml(offer.unit) + '</small>' : ''}
-          ${!groceryCatalog.demo && offer.end ? '<small>Акция до ' + escapeHtml(offer.end.split('-').reverse().join('.')) + '</small>' : ''}
-        </article>`
-      }).join('')
-      return `<section class="grocery-store"><header><h4>${name}</h4><a href="${url}" target="_blank" rel="noopener noreferrer">Каталог</a></header>
-        ${rows || '<small>' + (active.length ? 'Нет предложения по запросу' : 'Нет загруженных цен') + '</small>'}
-      </section>`
-    }).join('')
-  }
-  const renderList = () => {
-    listRoot.replaceChildren()
-    list.forEach((product, index) => {
-      const item = document.createElement('li')
-      const select = document.createElement('button')
-      select.type = 'button'
-      select.textContent = product
-      select.addEventListener('click', () => {
-        search.value = product
-        renderResults()
-        search.scrollIntoView({block: 'center'})
-      })
-      const remove = document.createElement('button')
-      remove.type = 'button'
-      remove.textContent = 'Удалить'
-      remove.setAttribute('aria-label', 'Удалить из списка: ' + product)
-      remove.addEventListener('click', () => saveList(list.filter((_, position) => position !== index)))
-      item.append(select, remove)
-      listRoot.append(item)
-    })
-  }
-  const saveList = next => {
-    try { localStorage.setItem(key, JSON.stringify(next)) }
-    catch { alert('Не удалось сохранить список покупок'); return false }
-    list = next
-    renderList()
-    return true
-  }
-  root.querySelector('[data-grocery-form]').addEventListener('submit', event => {
-    event.preventDefault()
-    const input = event.currentTarget.elements.product
-    const product = input.value.trim()
-    if (list.length >= 60) { alert('В списке уже 60 продуктов'); return }
-    if (product && !list.some(item => normalize(item) === normalize(product)) && saveList([...list, product])) input.value = ''
-  })
-  search.addEventListener('input', renderResults)
-  card.addEventListener('change', renderResults)
-  renderList()
-  renderResults()
-}
-
 
 const app17=(()=>{
 let page='home',owner='',state={},loaded=false,riskMode=false,query='',generation=0,busy=false,scope='Месяц',usd=false,quotesReady=false,selected='',other='',backup=null
@@ -4014,7 +3882,7 @@ const navigation=[
  ['expense','Операции','M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4',['expense','income','transfer']],
  ['dashboard','Статистика','M4 20h16M7 16v-4m5 4V5m5 11V9',['dashboard','analysis','trends']],
  ['budget','Бюджет','M4 5h16v14H4z M8 10h8m-8 4h5',['budget']],
- ['more','Ещё','M5 12h.01M12 12h.01M19 12h.01',['finance','markets','portfolio','calc','groceries']]
+ ['more','Ещё','M5 12h.01M12 12h.01M19 12h.01',['finance','markets','portfolio','calc']]
 ]
 function nav(){
  $('#nav17').innerHTML=navigation.map(([action,label,path,pages])=>{
@@ -4061,7 +3929,6 @@ function switched(t){
 }
 function go(t){
  page=t;status('');nav()
- $('.month-nav').hidden=t==='groceries'
  const ops=['expense','income','transfer'].includes(t),markets=['markets','portfolio','calc'].includes(t),panel=markets?'markets':t
  $('#view17').hidden=ops||markets||['budget','dashboard','trends'].includes(t)
  $('#homeBudget17').hidden=t!=='home'
@@ -4075,7 +3942,6 @@ function go(t){
  if(markets)cap.open(t==='portfolio'?2:t==='calc'?3:1)
  if(!$('#content').parentElement.hidden)switchTab(panel);else document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'))
  update();if(t==='home')drawForecast()
- if(t==='groceries')openGroceries($('#view17'),owner)
  if(['analysis','dashboard','trends'].includes(t)){
    $('#notice17').innerHTML='<div class="reportTabs">'+[['dashboard','Дашборд'],['trends','Статистика'],['analysis','Итоги']].map(([key,title])=>btn(key,title,key===t?'sel':'')).join('')+'</div>'
  }else if(['portfolio','calc'].includes(t))$('#notice17').innerHTML=btn('finance','← Назад')
@@ -4381,8 +4247,6 @@ async function act(token){
    const sections=[
      ['finance','Финансы','Кредит, копилки и портфель'],
      ['markets','Курсы','Криптовалюты, валюты и конвертер'],
-     ['dashboard','Аналитика и итоги','Категории расходов и отчёты'],
-     ['groceries','Скидки на продукты','Поиск предложений']
    ]
    return modal('Ещё',sections.map(([action,title,description])=>
      btn(action,'<span>'+title+note(description)+'</span><span aria-hidden="true">›</span>','section-link')
@@ -4395,7 +4259,6 @@ async function act(token){
    title.scrollIntoView({block:'start'})
    return
  }
- if(a==='groceries'){close();go(a);return}
  if(a==='operation')return modal('Добавить операцию',row(btn('expense','Расход')+btn('income','Доход')+btn('transfer','Перевод')),'operation-choices')
  if(a==='payments')return modal('Все платежи',billBox())
  if(['home','finance','markets','portfolio','calc','income','expense','transfer','analysis','dashboard','trends','budget'].includes(a)){if($('#modal17').open)close();query='';go(a);await sync();return}
